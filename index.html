@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>3D原子模型 - 前20号元素微观世界 | 周期表与粒子解释</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Microsoft YaHei', 'Segoe UI', 'Roboto', 'PingFang SC', sans-serif;
+        }
+        
+        /* 左上角周期表：黄色大边框，内部元素缩小，完整显示 */
+        .periodic-table-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(10, 15, 28, 0.85);
+            backdrop-filter: blur(14px);
+            border-radius: 18px;
+            padding: 16px 20px;
+            z-index: 200;
+            border: 4px solid #ffcc55;
+            box-shadow: 0 0 20px rgba(255, 204, 85, 0.5), 0 8px 25px rgba(0,0,0,0.4);
+            pointer-events: auto;
+            transition: all 0.3s ease;
+            min-width: unset;
+            width: fit-content;
+            max-width: 460px;
+            transform: perspective(800px) rotateX(2deg);
+        }
+        
+        .periodic-table-panel h3 {
+            margin: 0 0 12px 0;
+            color: #ffd966;
+            font-size: 15px;
+            text-align: center;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+        
+        .pt-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .pt-row {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        /* 缩小单个元素格子尺寸 */
+        .pt-cell {
+            background: rgba(10, 15, 30, 0.9);
+            border-radius: 8px;
+            text-align: center;
+            padding: 6px 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3), 0 0 5px rgba(255, 204, 85, 0.2);
+            min-width: 40px;
+            min-height: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .pt-cell:hover {
+            transform: translateY(-2px) scale(1.04);
+            background: rgba(60, 110, 160, 0.95);
+            box-shadow: 0 0 12px rgba(255, 217, 102, 0.7);
+        }
+        
+        .pt-cell.active {
+            background: #3a6ea5;
+            box-shadow: 0 0 15px rgba(255, 217, 102, 0.9);
+            transform: scale(1.04);
+        }
+        
+        .pt-symbol {
+            font-size: 14px;
+            font-weight: bold;
+            color: #f5f5f5;
+        }
+        
+        .pt-number {
+            font-size: 10px;
+            color: #ddddff;
+            margin-top: 2px;
+        }
+        
+        /* 右上角粒子解释面板 */
+        .legend-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(8, 12, 24, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 18px;
+            padding: 12px 18px;
+            z-index: 200;
+            border: 1px solid rgba(255,255,255,0.25);
+            box-shadow: 0 6px 14px rgba(0,0,0,0.3);
+            pointer-events: none;
+            font-family: monospace;
+            min-width: 160px;
+            text-align: left;
+        }
+        
+        .legend-panel h4 {
+            margin: 0 0 10px 0;
+            color: #ffd966;
+            font-size: 15px;
+            text-align: center;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 9px;
+            font-size: 13px;
+            color: #f0f0f0;
+        }
+        
+        .legend-color {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            box-shadow: 0 0 6px rgba(0,0,0,0.5);
+        }
+        
+        .legend-color.proton { background: #ff7777; box-shadow: 0 0 6px #ff7777; }
+        .legend-color.neutron { background: #88aaff; box-shadow: 0 0 6px #88aaff; }
+        .legend-color.electron { background: #ffdd99; box-shadow: 0 0 6px #ffcc77; width: 20px; height: 20px; }
+        .legend-note { font-size: 10px; color: #aaa; margin-top: 8px; text-align: center; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 6px; }
+        
+        /* 底部控制栏 */
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: rgba(25, 28, 38, 0.92);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+            padding: 10px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 14px;
+            z-index: 100;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,255,255,0.2);
+            pointer-events: auto;
+        }
+        
+        .element-selector {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0,0,0,0.6);
+            padding: 5px 16px;
+            border-radius: 36px;
+        }
+        
+        .element-selector label { color: white; font-weight: bold; font-size: 14px; }
+        select { background: #1e1e2f; color: white; border: 1px solid #6a7e9a; border-radius: 28px; padding: 6px 14px; font-size: 14px; font-weight: bold; }
+        .info-panel { background: rgba(0,0,0,0.7); padding: 6px 20px; border-radius: 36px; color: #ffd966; font-weight: bold; font-size: 15px; min-width: 240px; text-align: center; }
+        .info-panel span { color: white; }
+        button { background: #3a6ea5; border: none; color: white; padding: 6px 20px; border-radius: 32px; font-size: 14px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        button:hover { background: #2c5a8c; transform: scale(1.03); }
+        .speed-control { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.6); padding: 5px 16px; border-radius: 36px; }
+        .speed-control span { color: #ddd; font-size: 13px; }
+        input[type="range"] { width: 120px; cursor: pointer; background: #3a6ea5; height: 4px; border-radius: 4px; }
+        .instruction { position: absolute; bottom: 100px; right: 20px; background: rgba(0,0,0,0.5); color: #ccc; font-size: 11px; padding: 5px 12px; border-radius: 18px; pointer-events: none; z-index: 100; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <div class="periodic-table-panel">
+        <h3>⚛️ 元素周期表 (1-20号)</h3>
+        <div class="pt-container" id="periodicGridContainer"></div>
+    </div>
+    
+    <div class="legend-panel">
+        <h4>🔬 粒子标识</h4>
+        <div class="legend-item"><div class="legend-color proton"></div><div class="legend-text"><strong>质子</strong> (红色)</div></div>
+        <div class="legend-item"><div class="legend-color neutron"></div><div class="legend-text"><strong>中子</strong> (蓝色)</div></div>
+        <div class="legend-item"><div class="legend-color electron"></div><div class="legend-text"><strong>电子</strong> (金色)</div></div>
+        <div class="legend-note">原子核由质子和中子紧密抱团<br>电子沿轨道运动</div>
+    </div>
+    
+    <div class="controls">
+        <div class="element-selector">
+            <label>🔬 快速跳转:</label>
+            <select id="elementSelect"></select>
+        </div>
+        <div class="info-panel" id="elementInfo">
+            氢 (H) | 质子: <span id="protonCount">1</span> 中子: <span id="neutronCount">0</span> 电子: <span id="electronCount">1</span>
+        </div>
+        <div class="speed-control">
+            <span>🌀 旋转速度</span>
+            <input type="range" id="speedSlider" min="0" max="1.5" step="0.01" value="0.85">
+            <span id="speedValue">0.85</span>
+        </div>
+        <button id="resetViewBtn">重置视角</button>
+    </div>
+    <div class="instruction">🖱️ 拖拽旋转 | 右键平移 | 滚动缩放</div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+        
+        const elementData = [
+            { name: "氢", symbol: "H", Z: 1, neutrons: 0, colorNucleus: 0xccccaa },
+            { name: "氦", symbol: "He", Z: 2, neutrons: 2, colorNucleus: 0xbbccff },
+            { name: "锂", symbol: "Li", Z: 3, neutrons: 4, colorNucleus: 0xccaa88 },
+            { name: "铍", symbol: "Be", Z: 4, neutrons: 5, colorNucleus: 0x88aacc },
+            { name: "硼", symbol: "B", Z: 5, neutrons: 6, colorNucleus: 0x9bb59b },
+            { name: "碳", symbol: "C", Z: 6, neutrons: 6, colorNucleus: 0x7f8c8d },
+            { name: "氮", symbol: "N", Z: 7, neutrons: 7, colorNucleus: 0x6ab04c },
+            { name: "氧", symbol: "O", Z: 8, neutrons: 8, colorNucleus: 0xeb4d4b },
+            { name: "氟", symbol: "F", Z: 9, neutrons: 10, colorNucleus: 0xbadc58 },
+            { name: "氖", symbol: "Ne", Z: 10, neutrons: 10, colorNucleus: 0xcd84f1 },
+            { name: "钠", symbol: "Na", Z: 11, neutrons: 12, colorNucleus: 0xffb142 },
+            { name: "镁", symbol: "Mg", Z: 12, neutrons: 12, colorNucleus: 0x6d8a9a },
+            { name: "铝", symbol: "Al", Z: 13, neutrons: 14, colorNucleus: 0x778beb },
+            { name: "硅", symbol: "Si", Z: 14, neutrons: 14, colorNucleus: 0xf5cd79 },
+            { name: "磷", symbol: "P", Z: 15, neutrons: 16, colorNucleus: 0xe77f67 },
+            { name: "硫", symbol: "S", Z: 16, neutrons: 16, colorNucleus: 0xcf6f8b },
+            { name: "氯", symbol: "Cl", Z: 17, neutrons: 18, colorNucleus: 0x95afc0 },
+            { name: "氩", symbol: "Ar", Z: 18, neutrons: 22, colorNucleus: 0x7ed6df },
+            { name: "钾", symbol: "K", Z: 19, neutrons: 20, colorNucleus: 0xf6e58d },
+            { name: "钙", symbol: "Ca", Z: 20, neutrons: 20, colorNucleus: 0xdff9fb }
+        ];
+        
+        // 场景
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050b1a);
+        scene.fog = new THREE.FogExp2(0x050b1a, 0.002);
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(18, 3, 8);
+        camera.lookAt(12, 0, 0);
+        
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+        
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0';
+        labelRenderer.domElement.style.left = '0';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+        
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.target.set(12, 0, 0);
+        
+        // 星空（视觉增强：增加数量 + 轻微闪烁准备）
+        const starGeometry = new THREE.BufferGeometry();
+        const starCount = 2200;
+        const pos = [];
+        for(let i=0;i<starCount;i++){
+            pos.push((Math.random()-0.5)*220, (Math.random()-0.5)*120, (Math.random()-0.5)*90-40);
+        }
+        starGeometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+        const stars = new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0xffffff,size:0.055,transparent:true,opacity:0.75}));
+        scene.add(stars);
+        
+        let currentNucleusGroup = null;
+        let currentElectronGroup = null;
+        let currentLabel = null;
+        let currentElectronsDynamic = [];
+        let currentRotationSpeed = 0.85;
+        const baseAngularSpeedRef = 1.3;
+        
+        // ====================== 核心改进：原子核更“抱团” ======================
+        // 1. 粒子尺寸略增大（0.155）→ 相互重叠更明显
+        // 2. 分布半径大幅缩小（0.42）→ 质子/中子紧紧聚在一起
+        // 3. 辉光球体半径同步缩小 + 使用元素专属颜色（colorNucleus）
+        function createNucleus(protons, neutrons, nucleusColor) {
+            const group = new THREE.Group();
+            group.position.x = 12;
+            
+            const r = 0.155;                    // 增大粒子尺寸 → 更致密抱团感
+            const pMat = new THREE.MeshStandardMaterial({color:0xff6666, emissive:0x441111, roughness:0.25, metalness:0.1});
+            const nMat = new THREE.MeshStandardMaterial({color:0x88aaff, emissive:0x002244, roughness:0.3, metalness:0.05});
+            
+            const total = protons + neutrons;
+            for(let i = 0; i < total; i++){
+                const u = Math.random(), v = Math.random();
+                const t = 2 * Math.PI * u;
+                const p = Math.acos(2 * v - 1);
+                // 关键改进：更紧凑的抱团分布（原0.55 → 0.42）
+                const rad = Math.cbrt(Math.random()) * 0.42;
+                const x = rad * Math.sin(p) * Math.cos(t);
+                const y = rad * Math.sin(p) * Math.sin(t);
+                const z = rad * Math.cos(p);
+                
+                const s = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 18), i < protons ? pMat : nMat);
+                s.position.set(x, y, z);
+                group.add(s);
+            }
+            
+            // 辉光球体：半径缩小 + 使用元素专属颜色（视觉增强）
+            const glowMat = new THREE.MeshStandardMaterial({
+                color: nucleusColor,
+                emissive: 0x552200,
+                transparent: true,
+                opacity: 0.32,
+                roughness: 0.8
+            });
+            const g = new THREE.Mesh(new THREE.SphereGeometry(0.52, 48, 48), glowMat);
+            group.add(g);
+            
+            return group;
+        }
+        
+        function createElectronOrbitSystem(et) {
+            const group = new THREE.Group();
+            group.position.x = 12;
+            let rem = et;
+            const caps = [2, 8, 8, 2];
+            const shells = [];
+            let rb = 1.2;
+            for(let i = 0; i < caps.length && rem > 0; i++){
+                const c = Math.min(caps[i], rem);
+                shells.push({r: rb + i * 0.95, n: c});
+                rem -= c;
+            }
+            shells.forEach(s => {
+                const pts = [];
+                for(let i = 0; i <= 128; i++){
+                    const a = i / 128 * Math.PI * 2;
+                    pts.push(new THREE.Vector3(s.r * Math.cos(a), 0, s.r * Math.sin(a)));
+                }
+                group.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0x4a9eff, transparent:true, opacity:0.5})));
+            });
+            
+            const eMat = new THREE.MeshStandardMaterial({
+                color: 0xffdd99,
+                emissive: 0xcc8800,
+                emissiveIntensity: 0.9,
+                roughness: 0.15,
+                metalness: 0.85
+            });
+            
+            const eds = [];
+            shells.forEach(s => {
+                const sp = baseAngularSpeedRef * (0.68 + (s.r - 1) * 0.18);
+                for(let i = 0; i < s.n; i++){
+                    const a = i / s.n * Math.PI * 2;
+                    const m = new THREE.Mesh(new THREE.SphereGeometry(0.07, 28, 28), eMat);
+                    m.position.set(s.r * Math.cos(a), 0, s.r * Math.sin(a));
+                    group.add(m);
+                    eds.push({mesh: m, r: s.r, a: a, s: sp});
+                }
+            });
+            return {group, electronsData: eds};
+        }
+        
+        function createElementLabel(n, s, p){
+            const d = document.createElement('div');
+            d.style.background = 'rgba(0,0,0,0.78)';
+            d.style.color = '#ffecb3';
+            d.style.fontSize = '18px';
+            d.style.fontWeight = 'bold';
+            d.style.padding = '4px 14px';
+            d.style.borderRadius = '30px';
+            d.style.border = '2px solid #ffaa55';
+            d.style.fontFamily = 'monospace';
+            d.innerHTML = `${s}<br><span style="font-size:11px;">${n} · ${p}</span>`;
+            const l = new CSS2DObject(d);
+            l.position.set(12, 1.45, 0);
+            return l;
+        }
+        
+        function switchElement(i){
+            const e = elementData[i];
+            if(currentNucleusGroup) scene.remove(currentNucleusGroup);
+            if(currentElectronGroup) scene.remove(currentElectronGroup);
+            if(currentLabel) scene.remove(currentLabel);
+            
+            currentNucleusGroup = createNucleus(e.Z, e.neutrons, e.colorNucleus);
+            scene.add(currentNucleusGroup);
+            
+            const eg = createElectronOrbitSystem(e.Z);
+            currentElectronGroup = eg.group;
+            currentElectronsDynamic = eg.electronsData;
+            scene.add(currentElectronGroup);
+            
+            currentLabel = createElementLabel(e.name, e.symbol, e.Z);
+            scene.add(currentLabel);
+            
+            document.getElementById('protonCount').innerText = e.Z;
+            document.getElementById('neutronCount').innerText = e.neutrons;
+            document.getElementById('electronCount').innerText = e.Z;
+            document.getElementById('elementInfo').innerHTML = `${e.name} (${e.symbol}) | 质子: <span id="protonCount">${e.Z}</span> 中子: <span id="neutronCount">${e.neutrons}</span> 电子: <span id="electronCount">${e.Z}</span>`;
+            
+            highlight(e.Z);
+        }
+        
+        function highlight(z){
+            document.querySelectorAll('.pt-cell').forEach(c => c.classList.toggle('active', +c.dataset.z === z));
+        }
+        
+        function buildPeriodicTable(){
+            const c = document.getElementById('periodicGridContainer');
+            c.innerHTML = '';
+            const r1 = document.createElement('div'); r1.className = 'pt-row';
+            r1.append(cell(1,'H','氢'), cell(2,'He','氦'));
+            const r2 = document.createElement('div'); r2.className = 'pt-row';
+            for(let z=3; z<=10; z++) r2.append(cell(z, elementData[z-1].symbol));
+            const r3 = document.createElement('div'); r3.className = 'pt-row';
+            for(let z=11; z<=18; z++) r3.append(cell(z, elementData[z-1].symbol));
+            const r4 = document.createElement('div'); r4.className = 'pt-row';
+            r4.append(cell(19,'K','钾'), cell(20,'Ca','钙'));
+            c.append(r1, r2, r3, r4);
+        }
+        
+        function cell(z, s, name = null){
+            const d = document.createElement('div');
+            d.className = 'pt-cell'; d.dataset.z = z;
+            d.innerHTML = `<div class="pt-symbol">${s}</div><div class="pt-number">${z}</div>`;
+            d.onclick = () => {
+                document.getElementById('elementSelect').value = z - 1;
+                switchElement(z - 1);
+            };
+            return d;
+        }
+        
+        const sel = document.getElementById('elementSelect');
+        elementData.forEach((e, i) => {
+            const o = document.createElement('option');
+            o.value = i;
+            o.textContent = `${e.symbol} - ${e.name} (${e.Z})`;
+            sel.append(o);
+        });
+        sel.onchange = e => switchElement(+e.target.value);
+        
+        document.getElementById('speedSlider').oninput = e => {
+            currentRotationSpeed = +e.target.value;
+            document.getElementById('speedValue').innerText = currentRotationSpeed.toFixed(2);
+        };
+        
+        document.getElementById('resetViewBtn').onclick = () => {
+            camera.position.set(18, 3, 8);
+            controls.target.set(12, 0, 0);
+            controls.update();
+        };
+        
+        buildPeriodicTable();
+        switchElement(0);
+        
+        // 灯光（略微增强）
+        scene.add(new THREE.AmbientLight(0x222222, 1.1));
+        const l1 = new THREE.DirectionalLight(0xffffff, 1.25); l1.position.set(16, 5, 6); scene.add(l1);
+        const l2 = new THREE.PointLight(0x4488cc, 0.6); l2.position.set(12, 3, 7); scene.add(l2);
+        const l3 = new THREE.PointLight(0xffaa66, 0.45); l3.position.set(13, 2, -6); scene.add(l3);
+        
+        const grid = new THREE.GridHelper(14, 24, 0x336699, 0x224466);
+        grid.position.y = -1.4; grid.position.x = 12;
+        grid.material.opacity = 0.15;
+        scene.add(grid);
+        
+        let last = performance.now();
+        function animate(){
+            const now = performance.now();
+            const d = Math.min(0.033, (now - last) / 1000);
+            last = now;
+            
+            if(currentElectronsDynamic){
+                currentElectronsDynamic.forEach(e => {
+                    e.a += e.s * currentRotationSpeed * d;
+                    e.mesh.position.set(e.r * Math.cos(e.a), 0, e.r * Math.sin(e.a));
+                });
+            }
+            
+            if(currentNucleusGroup){
+                currentNucleusGroup.rotation.y += 0.42 * d;   // 核自转稍加快
+                currentNucleusGroup.rotation.x += 0.18 * d;
+            }
+            
+            // 星空轻微缓慢旋转
+            stars.rotation.y += 0.025 * d;
+            
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+        animate();
+        
+        window.onresize = () => {
+            camera.aspect = innerWidth / innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(innerWidth, innerHeight);
+            labelRenderer.setSize(innerWidth, innerHeight);
+        };
+    </script>
+</body>
+</html>
